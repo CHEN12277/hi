@@ -2911,7 +2911,7 @@ button:focus-visible, select:focus-visible, [tabindex]:focus-visible {
                     <div class="space-y-2 text-xs" id="resultDetail"></div>
                     <div id="pdfExportBar">
                         <button type="button" id="btnExportPdf">⤓ 导出 PDF 明细（含 3D 截图）</button>
-                        <span class="pdf-export-hint">单箱数据 + 各托数据 + 3D 截图，A4 纵向；打印对话框里选 <b>「另存为 PDF」</b></span>
+                        <span class="pdf-export-hint">单箱数据 + 装载明细 + 3D 截图（散货装柜只出整柜装箱预览），A4 纵向；打印对话框里选 <b>「另存为 PDF」</b></span>
                     </div>
                     <div id="palletBreakdownSection" class="pallet-breakdown hidden">
                         <div class="pallet-breakdown-title"><span>逐托参数</span><span id="palletBreakdownSummary" class="text-slate-500 font-normal"></span></div>
@@ -7344,6 +7344,11 @@ function renderPalletBreakdown(result, settings) {
     if (!settings.usePallet || !plans.length || !section || !list || !select) {
         section?.classList.add('hidden');
         previewSection?.classList.add('hidden');
+        /* 散货模式：清掉上一版打托的 3D 模型，避免导出 PDF 时截到过期的单托图 */
+        if (singlePalletView && singlePalletView.group) {
+            try { clearGroup(singlePalletView.group); } catch (e) {}
+        }
+        if (statsEl) statsEl.textContent = '';
         return;
     }
 
@@ -11342,10 +11347,15 @@ const PdfExport = (() => {
             });
         }
 
+        /* 是否打托以本次方案为准：散货（散装）装柜即使残留上一版单托 3D，也不截图 */
+        const palletPreviewSection = document.getElementById('singlePalletPreviewSection');
+        const palletMode = !!settings.usePallet && pallets.length > 0
+            && !(palletPreviewSection && palletPreviewSection.classList.contains('hidden'));
+
         const shotContainer = capture((typeof views !== 'undefined' && views.length) ? views[0] : null);
         let shotPallet = '', palletLabel = '';
         try {
-            if (typeof singlePalletView !== 'undefined' && singlePalletView && singlePalletView.group && singlePalletView.group.children.length > 2) {
+            if (palletMode && typeof singlePalletView !== 'undefined' && singlePalletView && singlePalletView.group && singlePalletView.group.children.length > 2) {
                 shotPallet = capture(singlePalletView);
                 const sel = document.getElementById('singlePalletSelect');
                 palletLabel = (sel && sel.options[sel.selectedIndex]) ? sel.options[sel.selectedIndex].textContent.trim() : '';
@@ -11353,7 +11363,7 @@ const PdfExport = (() => {
         } catch (e) { shotPallet = ''; }
 
         return { result: result, settings: settings, stats: stats, cartons: cartons, pallets: pallets,
-            shotContainer: shotContainer, shotPallet: shotPallet, palletLabel: palletLabel };
+            palletMode: palletMode, shotContainer: shotContainer, shotPallet: shotPallet, palletLabel: palletLabel };
     }
 
     const CSS = ''
@@ -11483,7 +11493,15 @@ const PdfExport = (() => {
                 + '<td class="num">' + n0(palletBoxes) + '</td><td class="num dim">—</td><td class="num">' + n3(palletOuter) + '</td>'
                 + '<td class="num dim">—</td><td class="num">' + n1(palletGross) + '</td><td class="num dim">—</td></tr></tfoot>'
                 + '</table>'
-            : '<div class="empty">本次方案未启用托盘（散装）。托盘明细需在左侧「托盘设置」启用后重新计算。</div>';
+            : '';
+
+        /* 散货装柜：不出托盘表格，只保留一行装载方式说明 */
+        const palletSectionHtml = d.pallets.length
+            ? '<div class="sec"><i>03</i><h2>各托数据</h2><u></u><small>PALLET BREAKDOWN</small></div>' + palletTable
+            : '<div class="sec"><i>03</i><h2>装载方式</h2><u></u><small>LOADING MODE</small></div>'
+                + '<div class="note">本次为散货（散装）装柜：货物直接堆码于柜内，不生成托盘明细与单托 3D 图。如需打托，请在左侧「托盘设置」开启后重新计算。</div>';
+
+        const palletMode = d.palletMode !== false && d.pallets.length > 0;
 
         const doorInfo = container.door;
         const doorSrc = container.doorSource ?? (doorInfo ? 'entered' : 'unknown');
@@ -11501,10 +11519,10 @@ const PdfExport = (() => {
             + (doorSrc === 'preset' || payloadSrc === 'preset' ? '<div class="note">参考值来自柜型标称规格，随厂商与箱龄有差异；装柜前请以实测为准。</div>' : '');
 
         const hasContainerShot = validShot(d.shotContainer);
-        const hasPalletShot = validShot(d.shotPallet);
+        const hasPalletShot = palletMode && validShot(d.shotPallet);
 
         const shotContainerHtml = hasContainerShot
-            ? '<div class="fig"><div class="fig-bar"><span>FIG.01 / CONTAINER 3D</span><span>整柜装载视角 · 可手动编辑后重新导出</span></div>'
+            ? '<div class="fig"><div class="fig-bar"><span>FIG.01 / CONTAINER 3D</span><span>' + (palletMode ? '整柜装载视角 · 可手动编辑后重新导出' : '散货整柜装载视角 · 可手动编辑后重新导出') + '</span></div>'
                 + '<img src="' + d.shotContainer + '" alt="整柜 3D 预览"></div>'
             : '<div class="empty">3D 截图未能生成：请确认右侧 3D 预览已正常显示后重试；表格数据不受影响。</div>';
 
@@ -11525,7 +11543,7 @@ const PdfExport = (() => {
             + '<div class="doc-head">'
             +   '<div><div class="kicker">KOLYSEN · CONTAINER LOAD SHEET</div>'
             +   '<div class="brand">装柜与包装<span>工作台</span></div>'
-            +   '<div class="sub">装箱明细 / 单箱数据 · 各托数据 · 3D 预览</div></div>'
+            +   '<div class="sub">' + (palletMode ? '装箱明细 / 单箱数据 · 各托数据 · 3D 预览' : '装箱明细 / 单箱数据 · 散货装柜 3D 预览') + '</div></div>'
             +   '<div class="head-right">DATE<b>' + dateStr + '</b>NO.<b>' + docNo + '</b></div>'
             + '</div>'
             + '<div class="kpi">'
@@ -11539,13 +11557,12 @@ const PdfExport = (() => {
             + (warns.length ? '<div class="warn">⚠ ' + warns.map(esc).join('　/　') + '</div>' : '')
             + containerSpecHtml
             + '<div class="sec"><i>02</i><h2>单箱数据</h2><u></u><small>CARTON SPEC</small></div>'
-            + cartonTable
-            + '<div class="sec"><i>03</i><h2>各托数据</h2><u></u><small>PALLET BREAKDOWN</small></div>'
-            + palletTable
-            + '<div class="sec"><i>04</i><h2>3D 预览</h2><u></u><small>RENDER SNAPSHOT</small></div>'
-            + figureBlock
+             + cartonTable
+             + palletSectionHtml
+             + '<div class="sec"><i>04</i><h2>3D 预览</h2><u></u><small>' + (palletMode ? 'RENDER SNAPSHOT' : 'CONTAINER LOADING VIEW') + '</small></div>'
+             + figureBlock
             + '<div class="foot"><span>本表由装柜与包装工作台自动生成 · ' + esc(settingsLabel(d.settings)) + '</span>'
-            + '<span>托盘承重、纸箱抗压、绑扎与偏载须人工复核 · ' + dateStr + '</span></div>'
+             + '<span>' + (palletMode ? '托盘承重、纸箱抗压、绑扎与偏载须人工复核' : '纸箱抗压、堆码稳定性、绑扎与偏载须人工复核') + ' · ' + dateStr + '</span></div>'
             + '</div>';
     }
 
