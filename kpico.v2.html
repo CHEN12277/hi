@@ -1988,6 +1988,8 @@ video {
 #pageContainer .cargo-card input[type=number]{appearance:textfield;-moz-appearance:textfield}#pageContainer .cargo-card input::-webkit-inner-spin-button{display:none}
 #pageContainer .cargo-card .card-row:nth-child(2){display:grid!important;grid-template-columns:16px 1fr 16px 1fr 16px 1fr!important;gap:4px!important}
 #pageContainer .cargo-face-trigger{border:4px solid #000!important;border-radius:0!important;background:var(--honey)!important;color:#000!important}
+#pageContainer .cargo-loadmode-row{display:flex;align-items:center;gap:6px;margin-top:6px}
+#pageContainer .c-loadmode{border:4px solid #000!important;border-radius:0!important;background:var(--honey)!important;color:#000!important;font-size:11px!important;padding:4px 6px!important;flex:1;min-height:30px}
 @media(min-width:768px) and (max-height:850px){.editor-head{padding:10px 16px}.editor-head h1{font-size:24px;margin-top:4px}.ornaments{height:44px;transform:scale(.8);transform-origin:right center}.editor-kpis>div{padding:7px 12px}.editor-kpis strong{font-size:22px}.editor-tools,.editor-subtools{padding-top:5px;padding-bottom:5px}.preview-toolbar{padding:4px 12px!important}#canvasWrap{min-height:240px!important;flex-basis:240px!important}.editor-foot{display:none}.edit-inspector{padding:8px 12px}.transfer-row{margin-top:6px}}
 </style><style id="load-audit-theme">.load-inputs {
   display: grid;
@@ -2830,6 +2832,24 @@ button:focus-visible, select:focus-visible, [tabindex]:focus-visible {
                     </div>
                     <div class="mt-3 pt-3 border-t border-slate-100">
                         <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-400" title="打托货物靠柜头排托，散货装柜门侧剩余空间">混装模式（打托 + 散货）</span>
+                            <button type="button" id="toggleMixed" class="relative w-10 h-5 rounded-full toggle-off transition-colors" aria-pressed="false">
+                                <span id="toggleMixedKnob" class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition translate-x-0"></span>
+                            </button>
+                        </div>
+                        <div class="field-help">开启后在货物清单中为每个货型选择「打托」或「散货」。打托货物从柜头起排托（支持自动选托/叠托），散货装入靠柜门的剩余长度；散货建议填写数量以便预留空间，未填数量时默认预留 30% 柜长。</div>
+                        <div id="sideFillRow" class="mt-3" style="display:none">
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-500 text-xs" title="把托盘区两侧的余宽当作额外散货区，先于柜门散货区装载">侧隙回填（托盘两侧填散货）</span>
+                                <button type="button" id="toggleSideFill" class="relative w-10 h-5 rounded-full toggle-on transition-colors" aria-pressed="true">
+                                    <span id="toggleSideFillKnob" class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition translate-x-5"></span>
+                                </button>
+                            </div>
+                            <div class="field-help">托盘与散箱之间保留安全间隙。侧隙过窄时叉车/人工取放受限，可按现场条件关闭。</div>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-3 border-t border-slate-100">
+                        <div class="flex items-center justify-between mb-2">
                             <span class="text-xs font-semibold text-slate-400">自定义托盘</span>
                             <button type="button" id="toggleCustomPallet" class="relative w-10 h-5 rounded-full toggle-off transition-colors" aria-pressed="false">
                                 <span id="toggleCustomPalletKnob" class="absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition translate-x-0"></span>
@@ -2995,7 +3015,7 @@ button:focus-visible, select:focus-visible, [tabindex]:focus-visible {
             <section class="section-card">
                 <h2 class="section-title">卷料参数</h2>
                 <div class="grid grid-cols-2 gap-2 text-xs">
-                    <div><label class="text-slate-500 mb-1 block">纸管芯直径 (mm)</label>
+                    <div><label class="text-slate-500 mb-1 block">纸管芯内径 (mm)</label>
                         <input type="number" id="coreDia" value="76" min="1" step="any" class="input-field"></div>
                     <div><label class="text-slate-500 mb-1 block">纸管壁厚 (mm)</label>
                         <input type="number" id="coreWall" value="10" min="1" step="any" class="input-field"></div>
@@ -3009,7 +3029,7 @@ button:focus-visible, select:focus-visible, [tabindex]:focus-visible {
                         <input type="number" id="matGsm" min="0" step="any" class="input-field" placeholder="选填，如 80"></div>
                     <div style="grid-column:1 / -1"><label class="text-slate-500 mb-1 block">纸管芯重量 (kg) <span id="coreWeightState" style="font-size:10px;color:var(--acid-green)">自动估算</span></label>
                         <input type="number" id="coreWeight" min="0" step="0.01" class="input-field" placeholder="自动估算"></div>
-                    <div class="field-help" style="grid-column:1 / -1">填写克重后自动估算整卷毛重 = 克重 × 幅宽 × 长度 + 纸管芯重。纸管芯按空心圆柱估算：π/4 × (外径² − 内径²) × 长度 × 密度 0.76 g/cm³（纱管纸）；壁厚常见 8–12 mm，默认 10 mm，可按实际调整。<button type="button" id="btnCoreWeightAuto" style="margin-left:6px;padding:1px 8px;font-size:10px;border:1px solid var(--glass-border);border-radius:6px;background:rgba(57,255,20,0.08);color:var(--acid-green);cursor:pointer">按尺寸重新估算</button></div>
+                    <div class="field-help" style="grid-column:1 / -1">填写克重后自动估算整卷毛重 = 克重 × 幅宽 × 长度 + 纸管芯重。纸管芯按空心圆柱估算：π/4 × (外径² − 内径²) × 长度 × 密度 0.76 g/cm³（纱管纸）；壁厚常见 8–12 mm，默认 10 mm，可按实际调整。卷径按纸管外壁起卷：起卷直径 = 内径 + 2×壁厚。<button type="button" id="btnCoreWeightAuto" style="margin-left:6px;padding:1px 8px;font-size:10px;border:1px solid var(--glass-border);border-radius:6px;background:rgba(57,255,20,0.08);color:var(--acid-green);cursor:pointer">按尺寸重新估算</button></div>
                 </div>
             </section>
 
@@ -4489,6 +4509,8 @@ let selectedContainer = containers[2];
 let selectedPallet = pallets[0];
 let autoPalletMode = true;
 let usePallet = true;
+let useMixed = false;
+let useSideFill = true;
 let useCustomContainer = false;
 let customContainer = { l: 0, w: 0, h: 0 };
 let showGridHelper = false;
@@ -4803,6 +4825,43 @@ function calcGeometry(container, pallet, items, settings) {
     // 可用长度（扣除柜尾区域）。极小自定义柜型直接判定无法装载，避免负尺寸进入排布算法。
     const availL = Math.max(0, (Number(c.l) || 0) - 120);
     if (!(availL > 0) || !(Number(c.w) > 0) || !(Number(c.h) > 0)) return null;
+
+    // 混装模式：打托货物 + 散货同柜（每个货型在货物清单中指定装载方式）
+    if (settings.usePallet && settings.mixedMode) {
+        const hasLoose = items.some(it => it.loadMode === 'loose');
+        const hasPalletCargo = items.some(it => (it.loadMode || 'pallet') === 'pallet');
+        if (hasLoose && hasPalletCargo) {
+            let r = null;
+            if (autoPalletMode && !useCustomPallet) {
+                const candidates = pallets.map(candidate => ({
+                    pallet: candidate,
+                    result: calcMixedMode(container, candidate, items, settings, reservedZones, containerVol, availL)
+                })).filter(entry => entry.result);
+                candidates.sort((a, b) => scoreAutoPalletResult(b.result, b.pallet, items) - scoreAutoPalletResult(a.result, a.pallet, items));
+                if (candidates.length) {
+                    r = candidates[0].result;
+                    r._raw.autoPallet = true;
+                    r._raw.selectedPallet = { ...candidates[0].pallet };
+                    r._raw.palletCandidates = candidates.map(entry => ({
+                        id: entry.pallet.id, name: entry.pallet.name, spec: entry.pallet.spec,
+                        score: scoreAutoPalletResult(entry.result, entry.pallet, items),
+                        loaded: entry.result.stats.totalLoaded,
+                        pallets: entry.result.stats.actualPalletCount,
+                        volumeUtil: entry.result.stats.volumeUtil
+                    }));
+                }
+            } else {
+                r = calcMixedMode(container, pallet, items, settings, reservedZones, containerVol, availL);
+                if (r?._raw) r._raw.selectedPallet = { ...pallet };
+            }
+            return r;
+        }
+        if (hasLoose && !hasPalletCargo) {
+            // 全部散货：按散装模式整柜计算
+            return calcNonPalletMode(container, items, { ...settings, usePallet: false }, reservedZones, containerVol, availL, loadingMode);
+        }
+        // 全部打托时退回普通托盘模式
+    }
 
     // 自动填满模式：所有货型都没填数量
     if (settings.usePallet) {
@@ -5773,6 +5832,258 @@ function calcNonPalletMode(container, items, settings, reservedZones, containerV
     };
 }
 
+// ==================== 混装模式：打托货物 + 散货同柜 ====================
+// 分区策略：打托货物从柜头（x=0）起排托，散货装入靠柜门的剩余长度。
+// 先按散货数量估算预留散货区长度，剩余长度交给打托算法；打托实际占长确定后，
+// 中间未用空间归还散货区，散货复用现有散装算法（含朝向优选/上方空间利用）。
+function estimateLooseZoneLen(looseItems, c, availL, settings, door) {
+    const gap = settings.gap;
+    const availH = c.h - settings.topClearance;
+    if (!(availH > 0)) return 0;
+    let len = 0, anyQty = false;
+    for (const item of looseItems) {
+        if (!(item.qty > 0)) continue;
+        anyQty = true;
+        const face = item.baseFace || 'lw';
+        const map = {
+            lw: [{ l: item.l, w: item.w, h: item.h }, { l: item.w, w: item.l, h: item.h }],
+            wl: [{ l: item.w, w: item.l, h: item.h }, { l: item.l, w: item.w, h: item.h }],
+            lh: [{ l: item.l, w: item.h, h: item.w }, { l: item.h, w: item.l, h: item.w }],
+            hl: [{ l: item.h, w: item.l, h: item.w }, { l: item.l, w: item.h, h: item.w }],
+            wh: [{ l: item.w, w: item.h, h: item.l }, { l: item.h, w: item.w, h: item.l }],
+            hw: [{ l: item.h, w: item.w, h: item.l }, { l: item.w, w: item.h, h: item.l }]
+        };
+        let best = null;
+        for (const o of (map[face] || map.lw)) {
+            if (door && (o.w > door.w || o.h > door.h)) continue;
+            if (o.w > c.w || o.h > availH || o.l > availL) continue;
+            const ny = Math.floor((c.w + gap) / (o.w + gap));
+            const nz = Math.floor((availH + gap) / (o.h + gap));
+            if (ny < 1 || nz < 1) continue;
+            const rate = (ny * nz) / (o.l + gap); // 每毫米柜长可装件数
+            if (!best || rate > best.rate) best = { rate, perBay: ny * nz, bayL: o.l };
+        }
+        if (!best) continue;
+        len += Math.ceil(item.qty / best.perBay) * (best.bayL + gap);
+    }
+    if (!anyQty) return Math.round(availL * 0.3);
+    return len;
+}
+
+function calcMixedMode(container, pallet, items, settings, reservedZones, containerVol, availL) {
+    const palletItems = items.filter(it => (it.loadMode || 'pallet') === 'pallet');
+    const looseItems = items.filter(it => it.loadMode === 'loose');
+    if (!looseItems.length || !palletItems.length) return null;
+    const c = container.inner;
+    const door = getPackingDoor(container);
+
+    // 散货需求超出柜长时，预留会挤压打托区：尝试多档预留长度，取总装载量最高的方案
+    const minPalletLen = Math.min(Number(pallet.w) || 0, Number(pallet.d) || 0);
+    const wanted = estimateLooseZoneLen(looseItems, c, availL, settings, door);
+    const cap = Math.max(0, availL - minPalletLen);
+    const reserve0 = Math.max(0, Math.min(wanted, cap));
+    const tries = [reserve0];
+    if (wanted > cap + 1) {
+        for (const f of [0.75, 0.5, 0.25]) {
+            const v = Math.round(cap * f);
+            if (v > 0 && !tries.includes(v)) tries.push(v);
+        }
+    }
+    let best = null;
+    for (const reserve of tries) {
+        const r = runMixedWithReserve(container, pallet, items, palletItems, looseItems, settings, reservedZones, containerVol, availL, reserve);
+        if (!r) continue;
+        if (!best
+            || r.stats.totalLoaded > best.stats.totalLoaded
+            || (r.stats.totalLoaded === best.stats.totalLoaded && r.stats.unloaded < best.stats.unloaded)
+            || (r.stats.totalLoaded === best.stats.totalLoaded && r.stats.unloaded === best.stats.unloaded && r.stats.volumeUtil > best.stats.volumeUtil)) best = r;
+        if (best.stats.unloaded === 0) break;
+    }
+    return best;
+}
+
+function runMixedWithReserve(container, pallet, items, palletItems, looseItems, settings, reservedZones, containerVol, availL, reserve) {
+    const c = container.inner;
+    const gap = settings.gap;
+    const door = getPackingDoor(container);
+
+    // 1) 预留散货区（靠柜门），其余长度给打托区
+    const palletAvailL = availL - reserve;
+    if (!(palletAvailL > 0)) return null;
+
+    // 2) 打托部分复用托盘算法（自动选托/叠托择优仍生效），只使用柜头段长度
+    const palletResult = calcPalletModeAdaptive(container, pallet, palletItems, settings, reservedZones, containerVol, palletAvailL);
+    if (!palletResult) return null;
+
+    // 3) 托盘块整体推到柜头（offsetX=0），按实际占用列数计算占长
+    const raw = palletResult._raw;
+    const floor = raw.floor;
+    const floorSlots = Math.max(1, floor.nx * floor.ny);
+    const pg = settings.palletGap;
+    let maxFi = -1;
+    for (const plan of raw.palletPlans || []) {
+        const fi = ((Number(plan.slotIdx) || 0) % floorSlots) % floor.nx;
+        maxFi = Math.max(maxFi, fi);
+    }
+    const occupiedLen = maxFi >= 0 ? (maxFi + 1) * floor.fw + maxFi * pg : 0;
+    for (const p of palletResult.placements) {
+        const pd = p._palletDetail;
+        if (!pd) continue;
+        pd.offsetX = 0;
+        let minFi = Infinity, topFi = -Infinity;
+        for (const ms of pd.mixedPalletSlots || []) {
+            const fi = ((Number(ms.slotIdx) || 0) % floorSlots) % floor.nx;
+            minFi = Math.min(minFi, fi); topFi = Math.max(topFi, fi);
+        }
+        if (minFi !== Infinity) {
+            p.x = minFi * (floor.fw + pg);
+            p.l = (topFi - minFi + 1) * floor.fw + (topFi - minFi) * pg;
+        }
+        p.zoneName = '打托区（柜头）';
+    }
+
+    // 3.5) 侧隙回填：托盘区两侧余宽当作额外散货区，先于柜门散货区装载（与实际装柜顺序一致）
+    const zoneGap = Math.max(pg, gap, 10);
+    const payloadLimit = Math.max(0, Number(container.maxPayloadKg) || 0);
+    const remainPayload = payloadLimit > 0 ? Math.max(0, payloadLimit - palletResult.stats.totalGrossKg) : 0;
+    const looseStart = occupiedLen + zoneGap;
+    const looseLen = availL - looseStart;
+    const colorIdxById = new Map(items.map((it, idx) => [it.id, idx]));
+    const looseById = new Map(looseItems.map(it => [it.id, it]));
+    const takenById = new Map();
+    // 注意：qty=0 在散装算法里表示“用户未填数量→预估填满”，因此需求已装完的货型必须整条剔除，
+    // 不能以 qty=0 继续下传，否则后续区域会把已装完的货当预估货无限量填满。
+    const enteredQtyById = new Map(looseItems.map(it => [it.id, Math.max(0, Number(it.qty) || 0)]));
+    const remand = list => list
+        .map(it => {
+            const entered = enteredQtyById.has(it.id) ? enteredQtyById.get(it.id) : Math.max(0, Number(it.qty) || 0);
+            if (!(entered > 0)) return it; // 原本就未填数量：保留预估语义
+            const left = entered - (takenById.get(it.id) || 0);
+            return left > 0 ? { ...it, qty: left } : null;
+        })
+        .filter(it => it);
+
+    const sideZones = [];
+    if (settings.sideFill !== false && occupiedLen > 0) {
+        const gridW = floor.ny * floor.fd + (floor.ny - 1) * pg;
+        const offsetZ = (c.w - gridW) / 2;
+        let minFj = Infinity, maxFj = -Infinity;
+        for (const plan of raw.palletPlans || []) {
+            const fj = Math.floor(((Number(plan.slotIdx) || 0) % floorSlots) / floor.nx);
+            minFj = Math.min(minFj, fj);
+            maxFj = Math.max(maxFj, fj);
+        }
+        if (maxFj >= 0) {
+            const zMin = offsetZ + minFj * (floor.fd + pg);
+            const zMax = offsetZ + (maxFj + 1) * floor.fd + maxFj * pg;
+            const leftW = zMin - zoneGap;
+            const rightW = c.w - zMax - zoneGap;
+            if (leftW > 0) sideZones.push({ z: 0, w: leftW });
+            if (rightW > 0) sideZones.push({ z: zMax + zoneGap, w: rightW });
+        }
+    }
+
+    const sidePlacements = [];
+    let sideLoaded = 0, sideWeightKg = 0, sideUsedVol = 0;
+    for (const zone of sideZones) {
+        const stripItems = remand(looseItems);
+        if (!stripItems.length) break;
+        const stripPayload = payloadLimit > 0 ? Math.max(0, remainPayload - sideWeightKg) : container.maxPayloadKg;
+        if (payloadLimit > 0 && stripPayload <= 0) break;
+        const stripContainer = { ...container, inner: { ...c, l: occupiedLen + 120, w: zone.w }, maxPayloadKg: stripPayload };
+        const stripResult = calcNonPalletMode(stripContainer, stripItems, { ...settings, usePallet: false }, reservedZones, containerVol, occupiedLen, settings.loadingMode || 'maxspace');
+        if (!stripResult) continue;
+        for (const p of stripResult.placements) {
+            if (!(p.loadedQty > 0)) continue;
+            const localZ = ['maxspace-3d', 'gapfill'].includes(p.mode) ? (p.z || 0) : (zone.w - p.countY * p.boxW - (p.countY - 1) * gap) / 2;
+            p.z = zone.z + Math.max(0, localZ);
+            p.zAbsolute = true;
+            p.zoneName = '散货区（托盘侧隙）';
+            p.color = COLORS[(colorIdxById.get(p.cargoId) ?? 0) % COLORS.length];
+            p.sequenceIndex = colorIdxById.get(p.cargoId) ?? p.sequenceIndex;
+            sidePlacements.push(p);
+            sideLoaded += p.loadedQty;
+            takenById.set(p.cargoId, (takenById.get(p.cargoId) || 0) + p.loadedQty);
+            const it = looseById.get(p.cargoId);
+            if (it) {
+                sideUsedVol += it.l * it.w * it.h * 1e-9 * p.loadedQty;
+                sideWeightKg += (Number(it.weight) || 0) * p.loadedQty;
+            }
+        }
+    }
+
+    // 4) 散货区：实际剩余长度；虚拟柜长复用散装算法，载重与数量先扣除打托与侧隙部分
+    let looseResult = null;
+    const doorItems = remand(looseItems);
+    if (looseLen > 0 && doorItems.length) {
+        const doorPayload = payloadLimit > 0 ? Math.max(0, remainPayload - sideWeightKg) : container.maxPayloadKg;
+        const looseContainer = { ...container, inner: { ...c, l: looseLen + 120 }, maxPayloadKg: doorPayload };
+        looseResult = calcNonPalletMode(looseContainer, doorItems, { ...settings, usePallet: false }, reservedZones, containerVol, looseLen, settings.loadingMode || 'maxspace');
+    }
+
+    // 5) 合并 placements / 统计 / 明细；颜色与序号按原始货物清单对齐
+    const placements = [...palletResult.placements];
+    for (const p of sidePlacements) {
+        p.loadingOrder = placements.length;
+        placements.push(p);
+    }
+    let looseLoaded = sideLoaded, looseWeightKg = sideWeightKg, looseUsedVol = sideUsedVol;
+    if (looseResult) {
+        for (const p of looseResult.placements) {
+            p.x += looseStart;
+            p.zoneName = '散货区（柜门侧）';
+            p.color = COLORS[(colorIdxById.get(p.cargoId) ?? 0) % COLORS.length];
+            p.sequenceIndex = colorIdxById.get(p.cargoId) ?? p.sequenceIndex;
+            p.loadingOrder = placements.length;
+            placements.push(p);
+            looseLoaded += p.loadedQty;
+            const it = looseById.get(p.cargoId);
+            if (it) looseUsedVol += it.l * it.w * it.h * 1e-9 * p.loadedQty;
+        }
+        looseWeightKg += looseResult.stats.totalWeightKg;
+    }
+    for (const p of palletResult.placements) {
+        p.color = COLORS[(colorIdxById.get(p.cargoId) ?? 0) % COLORS.length];
+    }
+
+    const cargoStats = buildCargoStats(items, placements);
+    const totalLoaded = palletResult.stats.totalLoaded + looseLoaded;
+    const unloaded = cargoStats.reduce((sum, st) => sum + st.unloaded, 0);
+    const totalWeightKg = palletResult.stats.totalWeightKg + looseWeightKg;
+    const palletWeightKg = palletResult.stats.palletWeightKg || 0;
+    const totalGrossKg = totalWeightKg + palletWeightKg;
+    const usedVol = (raw.usedVol || 0) + looseUsedVol;
+    const maxPayload = container.maxPayloadKg || 0;
+    const isEstimate = palletResult.stats.isEstimate && (!looseResult || looseResult.stats.isEstimate);
+    const actualPalletCount = palletResult.stats.actualPalletCount || 0;
+
+    raw.mixed = {
+        palletZoneLen: occupiedLen, looseStart, looseLen: Math.max(0, looseLen),
+        reservedLooseLen: reserve, zoneGap,
+        palletLoaded: palletResult.stats.totalLoaded, looseLoaded,
+        sideFillLoaded: sideLoaded, sideFillWeightKg: sideWeightKg,
+        sideFillZones: sideZones.map(z => ({ z: Math.round(z.z), w: Math.round(z.w) })),
+        sideFillLen: sideZones.length ? occupiedLen : 0,
+        looseEstimated: looseItems.every(it => !(it.qty > 0))
+    };
+    raw.usedVol = usedVol;
+
+    return {
+        container: { ...palletResult.container },
+        stats: {
+            totalLoaded, unloaded,
+            volumeUtil: containerVol > 0 ? usedVol / containerVol * 100 : 0,
+            weightUtil: maxPayload > 0 ? totalGrossKg / maxPayload * 100 : 0,
+            totalWeightKg, maxPayloadKg: maxPayload, totalGrossKg, palletWeightKg,
+            actualPalletCount,
+            overweight: maxPayload > 0 && totalGrossKg > maxPayload,
+            isEstimate, mixed: true
+        },
+        placements, cargoStats, reservedZones,
+        _raw: raw
+    };
+}
+
 const views = [];
 
 function createView(canvasId, isMobile) {
@@ -6508,7 +6819,7 @@ function buildInstancedCargo(placements, settings, containerInner, result = null
             const cInner = containerInner;
             const cw = cInner.w * S;
             const totalW = countY * boxW + (countY - 1) * gapS;
-            const offsetZ = ['maxspace-3d', 'gapfill'].includes(placement.mode) ? (placement.z || 0) * S : (cw - totalW) / 2;
+            const offsetZ = (placement.zAbsolute || ['maxspace-3d', 'gapfill'].includes(placement.mode)) ? (placement.z || 0) * S : (cw - totalW) / 2;
 
             // 按 loadedQty 精确绘制：先高度层(countZ)，再柜宽列(countY)，每个bay只有1个箱长
             for (let iz = 0; iz < countZ && idx < instanceCount; iz++) {
@@ -6731,7 +7042,7 @@ function addPalletNumberLabels(result, settings) {
     const availableLength = Math.max(0, result.container.inner.l - 120);
     const totalLength = floor.nx * floor.fw + Math.max(0, floor.nx - 1) * gap;
     const totalWidth = floor.ny * floor.fd + Math.max(0, floor.ny - 1) * gap;
-    const offsetX = (availableLength - totalLength) / 2;
+    const offsetX = raw.mixed ? 0 : (availableLength - totalLength) / 2;
     const offsetZ = (result.container.inner.w - totalWidth) / 2;
     const stackLayout = computePalletStackLayout(raw);
 
@@ -7440,6 +7751,14 @@ function renderResult(result, settings) {
         const spec = `${selected.w}×${selected.d}×${selected.h} mm`;
         html += `<div class="auto-pallet-note">已自动匹配：<strong>${selected.name}</strong>（${spec}）。候选托盘已按装完率、单层占地效率和托数综合比较。</div>`;
     }
+    if (result._raw?.mixed) {
+        const mx = result._raw.mixed;
+        const sideZones = mx.sideFillZones || [];
+        const sideNote = sideZones.length
+            ? `侧隙回填：托盘两侧 ${sideZones.map(z => `宽 ${z.w} mm`).join(' + ')}、长 ${Math.round(mx.sideFillLen)} mm 的长条已填入散货 ${mx.sideFillLoaded} 件（先于柜门散货区装载，托盘与散箱留 ${Math.max(10, Math.round(mx.zoneGap))} mm 间隙）。`
+            : '';
+        html += `<div class="auto-pallet-note">混装模式：打托区（柜头）占长 ${Math.round(mx.palletZoneLen)} mm、装 ${mx.palletLoaded} 件；散货区（柜门侧）可用长 ${Math.round(mx.looseLen)} mm、已装 ${Math.max(0, mx.looseLoaded - (mx.sideFillLoaded || 0))} 件；两区间隔 ${Math.round(mx.zoneGap)} mm。${sideNote}${mx.looseEstimated ? '散货未填数量，默认预留 30% 柜长为散货区。' : '散货区按数量预留，打托未占用的长度已归还散货区。'}</div>`;
+    }
     if (isPallet && stackValidation.checked) {
         if (stackValidation.errors.length) {
             html += `<div style="margin-bottom:8px;padding:8px 10px;border:1px solid #ff6ec7;background:#290b1d;color:#ff6ec7;font-size:11px;line-height:1.5;"><strong>叠托自动校验：发现 ${stackValidation.errors.length} 项异常</strong><br>${stackValidation.errors.slice(0,4).map(escapeHtml).join('<br>')}</div>`;
@@ -7552,6 +7871,14 @@ function renderResult(result, settings) {
     const warnBox = document.getElementById('warnBox');
     const persistentWarnings = [];
     if (stats.overweight) persistentWarnings.push('⚠️ 已超出该柜型最大载重，请减少箱数或更换柜型');
+    // 载重触顶：已装货后剩余载重不足以再装一件，提示未装完的主因是载重而非空间
+    if (!stats.overweight && stats.unloaded > 0 && stats.remainingPayloadKg !== null && stats.remainingPayloadKg !== undefined) {
+        const avgUnitKg = (stats.totalLoaded > 0 && Number.isFinite(stats.totalWeightKg)) ? stats.totalWeightKg / stats.totalLoaded : 0;
+        const remKg = Number(stats.remainingPayloadKg);
+        if (avgUnitKg > 0 && remKg >= 0 && remKg < avgUnitKg - 1e-6) {
+            persistentWarnings.push(`⚖️ 装载量已受最大载重限制：已装 ${stats.totalLoaded} 件，剩余载重 ${remKg.toFixed(0)} kg，不足以再装 1 件（单件约 ${avgUnitKg.toFixed(1)} kg），未装 ${stats.unloaded} 件`);
+        }
+    }
     for (const msg of stackValidation.errors) persistentWarnings.push('🚨 ' + msg);
     for (const msg of stackValidation.warnings) persistentWarnings.push('⚠️ ' + msg);
     if (warnBox) {
@@ -7896,7 +8223,8 @@ function syncCargoItemsFromDOM() {
         const qty = parseInt(row.querySelector('.c-qty')?.value, 10) || 0;
         const weight = Math.max(0, parseFloat(row.querySelector('.c-weight')?.value) || 0);
         const baseFace = row.dataset.baseFace || oldItem?.baseFace || 'lw';
-        newItems.push({ id, name, l: l * mult, w: w * mult, h: h * mult, qty, weight, baseFace });
+        const loadMode = row.querySelector('.c-loadmode')?.value || oldItem?.loadMode || 'pallet';
+        newItems.push({ id, name, l: l * mult, w: w * mult, h: h * mult, qty, weight, baseFace, loadMode });
     });
     cargoItems = newItems;
 }
@@ -7946,6 +8274,13 @@ function renderCargoList() {
                 <span class="field-label">kg</span>
                 <div class="field-input"><input class="c-weight" type="number" value="${item.weight > 0 ? item.weight : ''}" placeholder="单箱重量" min="0" step="any"></div>
             </div>
+            <div class="card-row cargo-loadmode-row" style="display:${(usePallet && useMixed) ? 'flex' : 'none'}">
+                <span class="field-label">装载</span>
+                <select class="c-loadmode" aria-label="装载方式">
+                    <option value="pallet"${(item.loadMode || 'pallet') === 'pallet' ? ' selected' : ''}>打托（柜头托盘区）</option>
+                    <option value="loose"${item.loadMode === 'loose' ? ' selected' : ''}>散货（柜门侧散装区）</option>
+                </select>
+            </div>
             <div class="cargo-face-wrap" data-face-wrap="${item.id}">
                 <div class="cargo-face-trigger" data-face-trigger="${item.id}"><span class="face-icon"><span class="fi-base"></span><span class="fi-up"></span></span>${faceLabel}</div>
             </div>
@@ -7975,7 +8310,8 @@ function readCargo() {
         const name = cleanCargoName(row.querySelector('.c-name').value, `货型${i+1}`);
         const baseFace = row.dataset.baseFace || 'lw';
         if (l > 0 && w > 0 && h > 0) {
-            items.push({ id: row.dataset.id, name, l, w, h, qty: qty > 0 ? qty : 0, weight, baseFace });
+            const loadMode = row.querySelector('.c-loadmode')?.value || 'pallet';
+            items.push({ id: row.dataset.id, name, l, w, h, qty: qty > 0 ? qty : 0, weight, baseFace, loadMode });
         }
     });
     return items;
@@ -8010,6 +8346,8 @@ function getSettings() {
     const loadingModeEl = document.getElementById('ddLoadingModeValue');
     return {
         usePallet,
+        mixedMode: usePallet && useMixed,
+        sideFill: usePallet && useMixed && useSideFill,
         useStack,
         gap: Math.max(0, numVal('boxGap')),
         palletGap: Math.max(0, numVal('palletGap')),
@@ -8019,7 +8357,7 @@ function getSettings() {
     };
 }
 
-let cargoItems = [{ id: 'c1', name: '货物', l: 400, w: 300, h: 250, qty: 0, weight: 0, baseFace: 'lw' }];
+let cargoItems = [{ id: 'c1', name: '货物', l: 400, w: 300, h: 250, qty: 0, weight: 0, baseFace: 'lw', loadMode: 'pallet' }];
 let cargoDisplayUnit = 'mm';
 let lastBox = null;
 let useStack = false;
@@ -8070,7 +8408,19 @@ function handleCalculate() {
     }
     lastBox = items;
     const r = calc(activeContainer, effectivePallet, items, s);
-    if (!r) { clearContainerResultState(); showWarn('当前条件下未生成有效方案。请核对柜内尺寸、柜门、朝向、托盘和载重；计算上限为 50,000 箱。'); return; }
+    if (!r) {
+        clearContainerResultState();
+        const payloadLimit = Number(loadLimits.maxPayloadKg) > 0 ? Number(loadLimits.maxPayloadKg) : Number(activeContainer.maxPayloadKg);
+        const heavy = (Number(payloadLimit) > 0)
+            ? items.filter(it => (Number(it.weight) || 0) > payloadLimit + 1e-6).sort((a, b) => (b.weight || 0) - (a.weight || 0))[0]
+            : null;
+        if (heavy) {
+            showWarn(`单件重量 ${Math.round(heavy.weight)} kg 已超过该柜型可用载重 ${Math.round(payloadLimit)} kg（${heavy.name || '货物'}），无法装入。请更换更高载重柜型、分柜，或先与工厂核实单箱重量。`);
+        } else {
+            showWarn('当前条件下未生成有效方案。请核对柜内尺寸、柜门、朝向、托盘和载重；计算上限为 50,000 箱。');
+        }
+        return;
+    }
     lastResult = r;
     renderResult(r, s);
     updateScrollHint('containerActionBar', '#pageContainer .aside-scroll');
@@ -8107,6 +8457,30 @@ function bindContainerEvents() {
         const palletOpts = document.getElementById('palletOptions');
         if (palletOpts) palletOpts.style.display = usePallet ? '' : 'none';
         renderPallets();
+        syncCargoItemsFromDOM();
+        renderCargoList();
+    });
+
+    on('toggleMixed', 'click', function() {
+        if (lastResult) clearContainerResultState();
+        useMixed = !useMixed;
+        this.setAttribute('aria-pressed', useMixed);
+        const knob = document.getElementById('toggleMixedKnob');
+        if (knob) knob.className = `absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition ${useMixed ? 'translate-x-5' : 'translate-x-0'}`;
+        this.className = `relative w-10 h-5 rounded-full transition-colors ${useMixed ? 'toggle-on' : 'toggle-off'}`;
+        const sideRow = document.getElementById('sideFillRow');
+        if (sideRow) sideRow.style.display = useMixed ? '' : 'none';
+        syncCargoItemsFromDOM();
+        renderCargoList();
+    });
+
+    on('toggleSideFill', 'click', function() {
+        if (lastResult) clearContainerResultState();
+        useSideFill = !useSideFill;
+        this.setAttribute('aria-pressed', useSideFill);
+        const knob = document.getElementById('toggleSideFillKnob');
+        if (knob) knob.className = `absolute top-0.5 left-0.5 w-4 h-4 bg-white rounded-full shadow transition ${useSideFill ? 'translate-x-5' : 'translate-x-0'}`;
+        this.className = `relative w-10 h-5 rounded-full transition-colors ${useSideFill ? 'toggle-on' : 'toggle-off'}`;
     });
 
     on('toggleStack', 'click', function() {
@@ -8135,7 +8509,7 @@ function bindContainerEvents() {
         if (lastResult) clearContainerResultState();
         syncCargoItemsFromDOM();
         cargoIdSeq++;
-        cargoItems.push({ id: 'c' + cargoIdSeq, name: '货物' + (cargoItems.length + 1), l: 400, w: 300, h: 250, qty: 0, weight: 0, baseFace: 'lw' });
+        cargoItems.push({ id: 'c' + cargoIdSeq, name: '货物' + (cargoItems.length + 1), l: 400, w: 300, h: 250, qty: 0, weight: 0, baseFace: 'lw', loadMode: 'pallet' });
         renderCargoList();
     });
 
@@ -8378,10 +8752,11 @@ function switchPage(page) {
     });
 }
 
-function calcRollDiameter(coreDia, thickness, lengthM) {
-    const coreR = coreDia / 2;
+// coreDia 为纸管芯内径；材料从纸管外壁起卷，起卷直径 = 内径 + 2×壁厚。
+function calcRollDiameter(coreDia, thickness, lengthM, wallMm = CORE_WALL_DEFAULT_MM) {
+    const windingR = coreDia / 2 + Math.max(0, wallMm);
     const lengthMM = lengthM * 1000;
-    const outerR2 = coreR * coreR + (thickness * lengthMM) / Math.PI;
+    const outerR2 = windingR * windingR + (thickness * lengthMM) / Math.PI;
     return Math.sqrt(Math.max(0, outerR2)) * 2;
 }
 
@@ -8791,14 +9166,16 @@ function doRollCalc() {
 
     const resultEl = document.getElementById('rollResult');
     if (coreDia <= 0 || matThick <= 0 || matLength <= 0 || rollW <= 0) {
-        clearRollResultState('请填写大于 0 的纸管芯直径、材料厚度、材料长度和卷料宽度。');
+        clearRollResultState('请填写大于 0 的纸管芯内径、材料厚度、材料长度和卷料宽度。');
         return;
     }
 
-    const rollDia = calcRollDiameter(coreDia, matThick, matLength);
-    const coreR = coreDia / 2;
+    const coreWall = coreWallMm();
+    const windingDia = coreDia + 2 * coreWall; // 起卷直径 = 纸管外径
+    const rollDia = calcRollDiameter(coreDia, matThick, matLength, coreWall);
+    const windingR = windingDia / 2;
     const outerR = rollDia / 2;
-    const materialVol = Math.PI * (outerR * outerR - coreR * coreR) * rollW;
+    const materialVol = Math.PI * (outerR * outerR - windingR * windingR) * rollW;
     const totalVol = Math.PI * outerR * outerR * rollW;
     const utilization = ((materialVol / totalVol) * 100).toFixed(1);
     const packingOptions = getRollPackingOptions();
@@ -8843,6 +9220,7 @@ function doRollCalc() {
             ${weightCellsHtml}
             <div class="roll-result-main full"><span>推荐纸箱外轮廓 L × W × H</span><strong>${recommendation.outerL} × ${recommendation.outerW} × ${recommendation.outerH} mm</strong></div>
             <div class="roll-result-details">
+                起卷直径（纸管外径 = 内径 + 2×壁厚）：${windingDia.toFixed(1)} mm<br>
                 纸箱内尺寸：${recommendation.innerL.toFixed(1)} × ${recommendation.innerW.toFixed(1)} × ${recommendation.innerH.toFixed(1)} mm<br>
                 排布：${packingText}；容量 ${recommendation.capacity} 卷${recommendation.emptySlots ? `，预留 ${recommendation.emptySlots} 个格位` : ''}<br>
                 卷体积 / 箱内空间利用率：${recommendation.volumeUtil.toFixed(1)}%；材料截面利用率：${utilization}%<br>
@@ -8856,7 +9234,7 @@ function doRollCalc() {
     }
 
     renderRollPreview(
-        rollDia, rollW, coreDia,
+        rollDia, rollW, windingDia,
         recommendation.outerL, recommendation.outerW, recommendation.outerH,
         packingOptions.qty, recommendation.layout
     );
@@ -8891,9 +9269,10 @@ function updateCustomBoxResult() {
         <div class="info-row"><span>估算内尺寸</span><span style="color:var(--text-main);font-weight:500">${innerL}×${innerW}×${innerH} mm</span></div>
         <div class="info-row"><span>可装卷数</span><span style="color:var(--blue);font-weight:700;font-size:14px">${res.count} 卷</span></div>
         <div class="info-row"><span>分层排布</span><span style="color:var(--text-main);font-weight:500">每层 ${res.perLayer} 卷 × ${res.layers} 层</span></div>
+        ${res.count === 0 ? `<div class="info-row"><span style="color:#fca5a5">箱规装不下</span><span style="color:#fca5a5;font-weight:500">单卷外径约 ${lastRollData.rollDia.toFixed(1)} mm、宽 ${lastRollData.rollW} mm，请加大箱规内尺寸或减小卷宽/卷径</span></div>` : ''}
     `;
     if (res.layout && res.count > 0) {
-        renderRollPreview(lastRollData.rollDia, lastRollData.rollW, lastRollData.coreDia, boxL, boxW, boxH, res.count, res.layout);
+        renderRollPreview(lastRollData.rollDia, lastRollData.rollW, lastRollData.coreDia + 2 * (lastRollData.coreWall || 10), boxL, boxW, boxH, res.count, res.layout);
     }
 }
 
@@ -9614,7 +9993,7 @@ on('btnBagClear', 'click', () => {
     ['bagW', 'bagL', 'bagThick', 'bagQty', 'boxOuterL', 'boxOuterW', 'boxOuterH'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.value = '0';
+        el.value = '';
     });
     document.getElementById('boxWallThick').value = '4';
     document.getElementById('bagsPerBundle').value = '50';
@@ -10472,7 +10851,8 @@ const LayoutCore = (() => {
     const box=(v)=>s.boxes.push({id:'B'+(s.boxes.length+1),...v});
     if(settings.usePallet && raw?.palletPlans) {
       const f=raw.floor, pg=settings.palletGap||0, base=computePalletStackLayout(raw), pal=raw.selectedPallet||getEffectivePallet();
-      const ox=(r.container.inner.l-120-f.nx*f.fw-(f.nx-1)*pg)/2, oz=(r.container.inner.w-f.ny*f.fd-(f.ny-1)*pg)/2;
+      const mixedZone=raw.mixed||null;
+      const ox=mixedZone?0:(r.container.inner.l-120-f.nx*f.fw-(f.nx-1)*pg)/2, oz=(r.container.inner.w-f.ny*f.fd-(f.ny-1)*pg)/2;
       raw.palletPlans.forEach((plan,i)=>{
         const slot=plan.slotIdx%raw.floorSlots, id='P'+(i+1);
         s.pallets.push({id,name:'第 '+(i+1)+' 托',x:ox+(slot%f.nx)*(f.fw+pg),y:base.baseBySlot.get(plan.slotIdx)||0,z:oz+Math.floor(slot/f.nx)*(f.fd+pg),l:f.fw,w:f.fd,h:raw.palletH,tare:pal.tareKg||0,maxLoad:pal.maxLoadKg||0});
@@ -10481,6 +10861,12 @@ const LayoutCore = (() => {
           box({parent:id,name:c.name,cargoId:c.cargoId,color:COLORS[c.colorIdx%COLORS.length],weight:c.item?.weight||0,x:pos?pos.x:(cell%pr.nx)*(pr.fw+g),z:pos?pos.z:Math.floor(cell/pr.nx)*(pr.fd+g),y:raw.palletH+(c.baseY||0),l:pos?.fw||pr.fw,w:pos?.fd||pr.fd,h:pos?.fh||pr.fh});
         }
       });
+      // 混装：托盘分支只导入了打托货，散货区的箱子必须一并导入，否则预览会整段缺失
+      if (mixedZone) for (const p of r.placements||[]) {
+        if (p.orientation==='pallet' || !(p.loadedQty>0)) continue;
+        const lz=(p.zAbsolute||['maxspace-3d','gapfill'].includes(p.mode))?(p.z||0):(r.container.inner.w-p.countY*p.boxW-(p.countY-1)*g)/2;
+        for(let j=0;j<p.loadedQty;j++) box({parent:null,name:p.name,cargoId:p.cargoId,color:p.color,weight:items.find(c=>c.id===p.cargoId)?.weight||0,x:p.x,y:(p.y||0)+Math.floor(j/p.countY)*(p.boxH+g),z:lz+(j%p.countY)*(p.boxW+g),l:p.boxL,w:p.boxW,h:p.boxH});
+      }
     } else for(const p of r.placements||[]) {
       const oz=['maxspace-3d','gapfill'].includes(p.mode)?(p.z||0):(r.container.inner.w-p.countY*p.boxW-(p.countY-1)*g)/2;
       for(let j=0;j<p.loadedQty;j++) box({parent:null,name:p.name,cargoId:p.cargoId,color:p.color,weight:items.find(c=>c.id===p.cargoId)?.weight||0,x:p.x,y:(p.y||0)+Math.floor(j/p.countY)*(p.boxH+g),z:oz+(j%p.countY)*(p.boxW+g),l:p.boxL,w:p.boxW,h:p.boxH});
@@ -11667,8 +12053,8 @@ const PdfExport = (() => {
         const rec = r.recommendation;
         let ax = { x: '—', z: '—', y: '—' };
         try { ax = getLayoutAxisCounts(rec.layout) || ax; } catch (e) { /* ignore */ }
-        const coreR = Number(r.coreDia) / 2, outerR = Number(r.rollDia) / 2, rw = Number(r.rollW);
-        const matVol = Math.PI * (outerR * outerR - coreR * coreR) * rw;
+        const windingR = Number(r.coreDia) / 2 + Number(r.coreWall || 10), outerR = Number(r.rollDia) / 2, rw = Number(r.rollW);
+        const matVol = Math.PI * (outerR * outerR - windingR * windingR) * rw;
         const allVol = Math.PI * outerR * outerR * rw;
         const matUtil = allVol > 0 ? matVol / allVol * 100 : 0;
 
@@ -11688,6 +12074,7 @@ const PdfExport = (() => {
                 { type: 'kv', title: '卷料参数', en: 'ROLL SPEC', pairs: [
                     ['纸管内径', n1(r.coreDia) + ' mm'],
                     ['纸管壁厚', n1(r.coreWall || 10) + ' mm'],
+                    ['起卷直径（纸管外径）', n1(Number(r.coreDia) + 2 * Number(r.coreWall || 10)) + ' mm'],
                     ['卷料宽度', n1(r.rollW) + ' mm'],
                     ['材料克重', Number(r.gsm) > 0 ? n1(r.gsm) + ' g/m²' : '未填写'],
                     ['材料长度 / 厚度', n1(r.matLength || 0) + ' m / ' + n2(r.matThick || 0) + ' mm'],
